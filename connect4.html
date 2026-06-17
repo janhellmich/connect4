@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Connect 4 — Coding Exercise</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect rx='8' width='64' height='64' fill='%232563eb'/><circle cx='20' cy='20' r='8' fill='%23fff'/><circle cx='44' cy='20' r='8' fill='%23fff'/><circle cx='20' cy='44' r='8' fill='%23eab308'/><circle cx='44' cy='44' r='8' fill='%23ef4444'/></svg>">
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --muted: #6b6b6b;
+    --rule: #e2e2e2;
+    --accent: #2563eb;
+    --board-bg: #f0f4ff;
+    --bg: #fff;
+    --card-bg: #fafbff;
+    --red: #ef4444;
+    --yellow: #eab308;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    line-height: 1.6;
+    max-width: 740px;
+    margin: 0 auto;
+    padding: 48px 28px 80px;
+    background: var(--bg);
+  }
+  header {
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 18px;
+    margin-bottom: 28px;
+    position: relative;
+  }
+  header::before {
+    content: "🔴🟡";
+    font-size: 1.6rem;
+    position: absolute;
+    right: 0;
+    top: 4px;
+    letter-spacing: 4px;
+    opacity: 0.8;
+  }
+  h1 {
+    font-size: 1.7rem;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+    color: var(--accent);
+  }
+  .sub { color: var(--muted); font-size: 0.95rem; margin: 0; }
+  h2 {
+    font-size: 1.05rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    margin: 38px 0 12px;
+  }
+  p { margin: 0 0 14px; }
+  .intro { background: var(--board-bg); border-left: 3px solid var(--accent); padding: 16px 20px; border-radius: 0 6px 6px 0; }
+  pre {
+    font-family: "SF Mono", "Menlo", "Consolas", monospace;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    background: var(--board-bg);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 16px 20px;
+    overflow-x: auto;
+  }
+  .board-label { font-size: 0.85rem; color: var(--muted); margin: 14px 0 4px; font-weight: 600; }
+  ol.stages { list-style: none; counter-reset: stage; padding: 0; margin: 0; }
+  ol.stages > li {
+    counter-increment: stage;
+    position: relative;
+    padding: 22px 20px 22px 68px;
+    background: var(--card-bg);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    border: 1px solid var(--rule);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  ol.stages > li:hover {
+    border-color: var(--accent);
+    box-shadow: 0 0 16px rgba(37,99,235,0.08);
+  }
+  ol.stages > li:last-child { border: 1px solid var(--rule); }
+  ol.stages > li:last-child:hover { border-color: var(--accent); }
+  ol.stages > li::before {
+    content: counter(stage);
+    position: absolute;
+    left: 16px;
+    top: 22px;
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+    text-align: center;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    font-weight: 700;
+    font-size: 1.05rem;
+    box-shadow: 0 2px 6px rgba(37,99,235,0.2);
+  }
+  .stage-title { font-weight: 700; margin: 0 0 6px; font-size: 1.05rem; line-height: 36px; }
+  .stage-body { margin: 0; }
+  .note { font-size: 0.9rem; color: var(--muted); margin-top: 6px; }
+  ol.stages > li.collapsed {
+    padding: 22px 20px 22px 68px;
+    cursor: pointer;
+  }
+  ol.stages > li.collapsed .stage-body,
+  ol.stages > li.collapsed pre { display: none; }
+  ol.stages > li.collapsed .stage-title { margin: 0; }
+  ol.stages > li.locked { padding: 0; border-bottom: none; margin-bottom: 0; background: none; border: none; }
+  ol.stages > li.locked:hover { box-shadow: none; border-color: transparent; }
+  ol.stages > li.locked::before { display: none; }
+  ol.stages > li.locked .stage-content { display: none; }
+  ol.stages > li.revealed .stage-content { display: block; }
+  .reveal-btn {
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    padding: 14px 22px;
+    cursor: pointer;
+    margin: 24px 0;
+    width: 100%;
+    transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.2s ease;
+    box-shadow: 0 3px 12px rgba(37,99,235,0.2);
+  }
+  .reveal-btn:hover { background: #1d4ed8; box-shadow: 0 5px 18px rgba(37,99,235,0.3); transform: translateY(-1px); }
+  .reveal-btn:active { transform: translateY(0) scale(0.99); }
+  .reveal-btn:disabled { display: none; }
+  footer { margin-top: 40px; font-size: 0.85rem; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Connect 4 — Coding Exercise</h1>
+  <p class="sub">Build the game in the terminal, one stage at a time.</p>
+</header>
+
+<h2>The Stages</h2>
+<ol class="stages" id="stages">
+  <li class="revealed">
+    <div class="stage-content">
+      <p class="stage-title">Render the board</p>
+      <p class="stage-body">
+        The board is 7 columns wide and 6 rows tall. The player is <code>X</code>, the AI is
+        <code>O</code>, and empty cells are <code>.</code>.
+      </p>
+      <p class="stage-body">
+        Without taking any input yet, hardcode three moves — X in column 4, X in column 4
+        again, O in column 5 — and print the resulting board.
+      </p>
+      <pre>| . . . . . . . |
+| . . . . . . . |
+| . . . . . . . |
+| . . . . . . . |
+| . . . X . . . |
+| . . . X O . . |
+  1 2 3 4 5 6 7</pre>
+    </div>
+  </li>
+  <li class="locked">
+    <div class="stage-content">
+      <p class="stage-title">Game loop</p>
+      <p class="stage-body">
+        Add a loop. Each turn, prompt the player to enter a column number (1–7) and drop their
+        <code>X</code>. Then have the AI make a move. Print the board after each move. The game ends
+        when the board is full.
+      </p>
+    </div>
+  </li>
+  <li class="locked">
+    <div class="stage-content">
+      <p class="stage-title">Win conditions</p>
+      <p class="stage-body">
+        Add win detection. When someone wins, print the final board, announce the winner, and stop
+        the game. If the board fills with no winner, declare a draw.
+      </p>
+    </div>
+  </li>
+  <li class="locked">
+    <div class="stage-content">
+      <p class="stage-title">A smarter AI</p>
+      <p class="stage-body">
+        Improve the AI so it plays well.
+      </p>
+    </div>
+  </li>
+</ol>
+
+<button class="reveal-btn" id="revealBtn">Next</button>
+
+<script>
+  (function () {
+    var stages = Array.prototype.slice.call(document.querySelectorAll('#stages > li'));
+    var btn = document.getElementById('revealBtn');
+    function nextLockedIndex() {
+      for (var i = 0; i < stages.length; i++) {
+        if (stages[i].classList.contains('locked')) return i;
+      }
+      return -1;
+    }
+    // Toggle collapse/expand on click for past stages
+    stages.forEach(function (stage) {
+      stage.addEventListener('click', function () {
+        if (stage.classList.contains('locked')) return;
+        stage.classList.toggle('collapsed');
+      });
+    });
+
+    btn.addEventListener('click', function () {
+      var i = nextLockedIndex();
+      if (i === -1) return;
+      // Collapse all previously revealed stages
+      for (var j = 0; j < i; j++) {
+        if (stages[j].classList.contains('revealed') && !stages[j].classList.contains('collapsed')) {
+          stages[j].classList.add('collapsed');
+        }
+      }
+      stages[i].classList.remove('locked');
+      stages[i].classList.add('revealed');
+      stages[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (nextLockedIndex() === -1) {
+        btn.disabled = true;
+      }
+    });
+  })();
+</script>
+
+</body>
+</html>
