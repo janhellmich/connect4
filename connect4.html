@@ -208,25 +208,31 @@
       }
       return -1;
     }
-    // Toggle collapse/expand on click for past stages
-    stages.forEach(function (stage) {
+    function expandStage(index) {
+      stages.forEach(function (s, j) {
+        if (s.classList.contains('locked')) return;
+        if (j === index) {
+          s.classList.remove('collapsed');
+        } else {
+          s.classList.add('collapsed');
+        }
+      });
+    }
+
+    // Click a collapsed stage to switch to it
+    stages.forEach(function (stage, index) {
       stage.addEventListener('click', function () {
-        if (stage.classList.contains('locked')) return;
-        stage.classList.toggle('collapsed');
+        if (!stage.classList.contains('collapsed')) return;
+        expandStage(index);
       });
     });
 
     btn.addEventListener('click', function () {
       var i = nextLockedIndex();
       if (i === -1) return;
-      // Collapse all previously revealed stages
-      for (var j = 0; j < i; j++) {
-        if (stages[j].classList.contains('revealed') && !stages[j].classList.contains('collapsed')) {
-          stages[j].classList.add('collapsed');
-        }
-      }
       stages[i].classList.remove('locked');
       stages[i].classList.add('revealed');
+      expandStage(i);
       stages[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
       if (nextLockedIndex() === -1) {
         btn.disabled = true;
